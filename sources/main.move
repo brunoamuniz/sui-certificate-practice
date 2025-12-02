@@ -1,7 +1,7 @@
 module defi::credit {
     use std::string;
     use std::vector;
-    use sui::object::{Self, UID, ID};
+    use sui::object::{UID, ID};
     use sui::tx_context::{Self, TxContext};
     use sui::balance::{Self, Balance};
     use sui::coin::{Self, Coin};
@@ -21,7 +21,7 @@ module defi::credit {
         balance: Balance<SUI>
     }
 
-     struct CreditRequetCreatedEvent has copy, drop {
+     struct CreditRequestCreatedEvent has copy, drop {
         request_id: ID,
         requester: address,
         amount: u64
@@ -29,15 +29,15 @@ module defi::credit {
 
     public entry fun createCreditRequest(amount: u64, reason: string::String, ctx: &mut TxContext) {
         let request = CreditRequest {
-            id: object::new(ctx),
+            id: sui::object::new(ctx),
             amount,
             reason,
-            loans: vector<Loan>[]
+            loans: vector::empty<Loan>()
         };
 
         // TODO: Emit event after transfer
-        event::emit(CreditRequetCreatedEvent {
-            request_id: object::uid_to_inner(&request.id),
+        event::emit(CreditRequestCreatedEvent {
+            request_id: sui::object::uid_to_inner(&request.id),
             requester: tx_context::sender(ctx),
             amount
         });
@@ -56,7 +56,7 @@ module defi::credit {
         let balance = coin::into_balance(loanCoin);
 
         let loan = Loan {
-            id: object::new(ctx),
+            id: sui::object::new(ctx),
             balance
         };
 
@@ -64,16 +64,9 @@ module defi::credit {
     }
 
     public entry fun executeCreditRequest(application: &mut CreditRequest, ctx: &mut TxContext) {
-        assert!(getMissingFounds(application) == 0, 0);
+        assert!(getMissingFounds(application) == 0, 1);
 
-        let CreditRequest {
-            id: _id,
-            amount: _amount,
-            loans: loans,
-            reason: _reason
-        } = application;
-
-        let app_length = vector::length(loans);
+        let app_length = vector::length(&application.loans);
         let index: u64 = 0;
         let creditBalance: Balance<SUI> = balance::zero();
 
@@ -81,6 +74,7 @@ module defi::credit {
             let loan = vector::borrow_mut(&mut application.loans, index);
             let loanBalance = balance::withdraw_all(&mut loan.balance);
             balance::join(&mut creditBalance, loanBalance);
+            index = index + 1;
         };
 
         transfer::public_transfer(coin::from_balance(creditBalance, ctx), tx_context::sender(ctx));
@@ -88,7 +82,8 @@ module defi::credit {
         // TODO: Freezing the credit object after it has been anchored
     }
 
-    fun getMissingFounds(application: &CreditRequest): u64 {
+    #[test_only]
+    public fun getMissingFounds(application: &CreditRequest): u64 {
         let collected: u64 = 0;
         let app_length = vector::length(&application.loans);
         let index: u64 = 0;
@@ -102,5 +97,30 @@ module defi::credit {
         let missingFounds = application.amount - collected;
 
         return missingFounds
+    }
+
+    #[test_only]
+    public fun get_loan_balance(loan: &Loan): u64 {
+        balance::value(&loan.balance)
+    }
+
+    #[test_only]
+    public fun get_loans_count(request: &CreditRequest): u64 {
+        vector::length(&request.loans)
+    }
+
+    #[test_only]
+    public fun get_loan_at(request: &CreditRequest, index: u64): &Loan {
+        vector::borrow(&request.loans, index)
+    }
+
+    #[test_only]
+    public fun get_amount(request: &CreditRequest): u64 {
+        request.amount
+    }
+
+    #[test_only]
+    public fun get_reason(request: &CreditRequest): string::String {
+        request.reason
     }
 }

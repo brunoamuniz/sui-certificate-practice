@@ -1,0 +1,32 @@
+{
+  "name": "sui-certificate-practice",
+  "version": "1.0.0",
+  "description": "DeFi Credit Contract on Sui Blockchain",
+  "scripts": {
+    "test": "jest",
+    "test:integration": "jest tests/integration",
+    "test:watch": "jest --watch",
+    "build": "tsc"
+  },
+  "keywords": [
+    "sui",
+    "blockchain",
+    "defi",
+    "move"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@mysten/sui.js": "^0.45.0",
+    "@types/jest": "^29.5.0",
+    "@types/node": "^20.0.0",
+    "dotenv": "^16.0.0",
+    "jest": "^29.5.0",
+    "ts-jest": "^29.1.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "@types/bech32": "^1.1.2",
+    "bech32": "^2.0.0"
+  }
+}
